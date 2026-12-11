@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0A1020">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>حارس الدواء</title>
+<style>
+:root{
+  --bg:#0A1020;--surface:#111A2E;--card:#16223B;--border:#243350;
+  --text:#EAF0FA;--muted:#8FA1C0;--dim:#5E6F8F;--accent:#2DD4A7;--accent-d:#0E3B33;
+  --l3:#FF5C6C;--l2:#FFB547;--l1:#5AA9FF;--l0:#8391AD;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif}
+body{min-height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  background:radial-gradient(900px 420px at 85% -120px,rgba(45,212,167,.13),transparent 60%),var(--bg)}
+.wrap{max-width:560px;margin:0 auto;padding:18px 16px 48px}
+header{display:flex;align-items:center;gap:14px;margin:6px 0 20px}
+.logo{width:54px;height:54px;border-radius:17px;flex:none;display:grid;place-items:center;
+  background:linear-gradient(145deg,#0E3B33,#0A2A26);border:1px solid var(--accent);
+  box-shadow:0 0 28px rgba(45,212,167,.25);color:var(--accent);font-size:30px;font-weight:700}
+h1{margin:0;font-size:26px;font-weight:800;letter-spacing:.2px}
+.sub{color:var(--muted);font-size:13px;margin-top:2px}
+.status{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.pill{font-size:12px;color:var(--muted);background:var(--surface);border:1px solid var(--border);
+  border-radius:999px;padding:5px 12px}
+.pill b{color:var(--accent);font-weight:700}
+.search{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);
+  border-radius:16px;padding:0 14px;transition:border-color .2s,box-shadow .2s}
+.search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(45,212,167,.15)}
+.search svg{flex:none;color:var(--accent)}
+.search input{flex:1;background:none;border:0;outline:0;color:var(--text);font-size:16px;padding:15px 0;direction:ltr;text-align:left}
+.search input::placeholder{color:var(--muted);direction:rtl}
+.drop{background:var(--surface);border:1px solid var(--border);border-radius:16px;margin-top:8px;overflow:hidden}
+.drop button{display:flex;width:100%;align-items:center;gap:12px;background:none;border:0;color:var(--text);
+  font-size:16px;padding:13px 14px;text-align:left;direction:ltr;cursor:pointer}
+.drop button+button{border-top:1px solid var(--border)}
+.drop button:active{background:var(--card)}
+.drop i{color:var(--accent);font-style:normal;font-size:20px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{display:flex;align-items:center;gap:8px;background:var(--accent-d);border:1px solid var(--accent);color:var(--text);
+  border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600;cursor:pointer;direction:ltr;animation:pop .18s ease}
+.chip s{color:var(--accent);text-decoration:none;font-size:12px}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+.cta{display:block;width:100%;margin-top:18px;background:var(--accent);color:#04231C;border:0;border-radius:16px;
+  padding:16px;font-size:17px;font-weight:800;cursor:pointer;box-shadow:0 8px 24px rgba(45,212,167,.22)}
+.cta:disabled{background:var(--surface);color:var(--muted);border:1px solid var(--border);box-shadow:none}
+.cta:active:not(:disabled){transform:scale(.99)}
+.ghost{display:block;margin:10px auto 0;background:none;border:0;color:var(--muted);font-size:14px;padding:8px;cursor:pointer}
+.summary{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:14px 0;margin:20px 0 12px}
+.summary div{flex:1;text-align:center}
+.summary b{display:block;font-size:26px;font-weight:800}
+.summary span{font-size:12px;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;margin-bottom:12px;
+  border-inline-start-width:4px;animation:rise .28s ease both}
+@keyframes rise{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+.badge{display:inline-block;border:1px solid;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;margin-bottom:10px}
+.pair{direction:ltr;text-align:left;font-size:18px;font-weight:700}
+.pair em{display:block;font-style:normal;color:var(--muted);font-size:15px;margin:2px 0}
+.advice{color:var(--muted);font-size:14px;line-height:1.75;margin:10px 0 0}
+.ok{border-color:var(--accent)}
+.ok h3{color:var(--accent)}
+h3{margin:0 0 6px;font-size:17px}
+.note{color:var(--muted);font-size:14px;line-height:1.75;margin:0}
+.panel{background:var(--surface);border:1px dashed var(--border);border-radius:18px;padding:18px;margin-top:6px}
+.panel ol{margin:10px 0 14px;padding-inline-start:20px;color:var(--muted);font-size:14px;line-height:1.9}
+.file{display:block;text-align:center;background:var(--accent);color:#04231C;border-radius:14px;padding:14px;font-weight:800;font-size:16px;cursor:pointer}
+.file input{display:none}
+.prog{margin-top:12px;color:var(--accent);font-size:14px;min-height:20px}
+.err{color:var(--l3)}
+details{margin-top:22px}
+summary{color:var(--muted);font-size:14px;cursor:pointer;padding:8px 0}
+.small{display:flex;gap:10px;margin-top:10px}
+.small button,.small label{flex:1;text-align:center;background:var(--surface);border:1px solid var(--border);color:var(--text);
+  border-radius:12px;padding:11px;font-size:14px;cursor:pointer}
+.small .danger{color:var(--l3)}
+footer{margin-top:28px;color:var(--dim);font-size:11.5px;line-height:1.8;text-align:center}
+.install{display:none;margin-bottom:14px;width:100%;background:var(--accent-d);border:1px solid var(--accent);color:var(--text);
+  border-radius:14px;padding:12px;font-size:14px;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">℞</div>
+    <div>
+      <h1>حارس الدواء</h1>
+      <div class="sub">RxGuard · فاحص التداخلات الدوائية</div>
+    </div>
+  </header>
+
+  <button class="install" id="installBtn">⬇ ثبّت التطبيق على الشاشة الرئيسية</button>
+  <div id="app"></div>
+
+  <footer>
+    أداة مساعدة للمهنيين الصحيين ولا تغني عن الحكم السريري أو المراجع المعتمدة.<br>
+    المصدر: DDInter 2.0 – جامعة وسط الجنوب (الصين) · CC BY-NC-SA 4.0 · للاستخدام غير التجاري
+  </footer>
+</div>
+
+<script>
+'use strict';
+/* ---------- ثوابت ---------- */
+const LV = {
+  3: {ar:'شديد',   en:'Major',    c:'var(--l3)', advice:'تداخل شديد: يُفضّل تجنّب الجمع بين الدوائين أو البحث عن بديل. إن لزم الجمع فبمراقبة سريرية دقيقة وبعد مراجعة الطبيب.'},
+  2: {ar:'متوسط',  en:'Moderate', c:'var(--l2)', advice:'تداخل متوسط: قد يستدعي تعديل الجرعة أو متابعة المريض. راجع المصدر الكامل قبل اتخاذ القرار.'},
+  1: {ar:'بسيط',   en:'Minor',    c:'var(--l1)', advice:'تداخل بسيط: الأثر السريري محدود غالباً وتكفي المتابعة العامة.'},
+  0: {ar:'غير مصنّف', en:'Unknown', c:'var(--l0)', advice:'المصدر لم يصنّف شدة هذا التداخل. راجع مرجعاً سريرياً.'}
+};
+
+/* ---------- تخزين محلي (IndexedDB) ---------- */
+const idb = () => new Promise((res, rej) => {
+  const r = indexedDB.open('rxguard', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('kv');
+  r.onsuccess = () => res(r.result);
+  r.onerror = () => rej(r.error);
+});
+const idbGet = async k => { const d = await idb(); return new Promise((res, rej) => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); };
+const idbSet = async (k, v) => { const d = await idb(); return new Promise((res, rej) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); };
+const idbDel = async k => { const d = await idb(); return new Promise((res, rej) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').delete(k); t.oncomplete = res; t.onerror = () => rej(t.error); }); };
+
+/* ---------- قاعدة البيانات في الذاكرة ---------- */
+const S = { drugs: [], lower: [], index: new Map(), pairs: new Map(), built: '' };
+const idOf = name => {
+  const n = name.trim(), k = n.toLowerCase();
+  let id = S.index.get(k);
+  if (id === undefined) { id = S.drugs.length; S.drugs.push(n); S.lower.push(k); S.index.set(k, id); }
+  return id;
+};
+const levelCode = s => { const v = String(s || '').trim().toLowerCase(); return v.startsWith('major') ? 3 : v.startsWith('moderate') ? 2 : v.startsWith('minor') ? 1 : 0; };
+
+async function loadDB() {
+  const d = await idbGet('data');
+  if (!d) return;
+  S.drugs = d.drugs; S.lower = d.drugs.map(x => x.toLowerCase()); S.built = d.built || '';
+  S.index = new Map(S.lower.map((k, i) => [k, i]));
+  S.pairs = new Map();
+  [[d.u, 0], [d.n, 1], [d.o, 2], [d.m, 3]].forEach(([arr, lv]) => {
+    for (let i = 0; i < arr.length; i += 2) S.pairs.set(arr[i] * 65536 + arr[i + 1], lv);
+  });
+}
+async function persist() {
+  const b = { 0: [], 1: [], 2: [], 3: [] };
+  for (const [k, v] of S.pairs) b[v].push(Math.floor(k / 65536), k % 65536);
+  S.built = new Date().toISOString().slice(0, 10);
+  await idbSet('data', { drugs: S.drugs, u: Uint16Array.from(b[0]), n: Uint16Array.from(b[1]), o: Uint16Array.from(b[2]), m: Uint16Array.from(b[3]), built: S.built });
+}
+
+/* ---------- استيراد CSV من DDInter ---------- */
+function splitLine(l) {
+  l = l.replace(/\r$/, '');
+  if (l.indexOf('"') < 0) return l.split(',');
+  const out = []; let cur = '', q = false;
+  for (let i = 0; i < l.length; i++) {
+    const c = l[i];
+    if (q) { if (c === '"') { if (l[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { out.push(cur); cur = ''; }
+    else cur += c;
+  }
+  out.push(cur); return out;
+}
+const tick = () => new Promise(r => setTimeout(r, 0));
+
+async function importFiles(files, progress) {
+  let added = 0;
+  for (let fi = 0; fi < files.length; fi++) {
+    const f = files[fi];
+    progress(`جاري قراءة ${f.name} (${fi + 1}/${files.length})…`);
+    const lines = (await f.text()).replace(/^﻿/, '').split('\n');
+    const head = splitLine(lines[0] || '').map(h => h.trim().toLowerCase());
+    let ia = head.findIndex(h => /drug_?a$/.test(h) || h === 'drug a');
+    let ib = head.findIndex(h => /drug_?b$/.test(h) || h === 'drug b');
+    let il = head.findIndex(h => h.includes('level') || h.includes('severity'));
+    if (ia < 0 || ib < 0 || il < 0) { ia = 1; ib = 3; il = 4; }
+    for (let i = 1; i < lines.length; i++) {
+      if (i % 20000 === 0) { progress(`${f.name}: ${i.toLocaleString('en')} سطر…`); await tick(); }
+      if (!lines[i]) continue;
+      const r = splitLine(lines[i]);
+      if (!r[ia] || !r[ib]) continue;
+      const a = idOf(r[ia]), b = idOf(r[ib]);
+      if (a === b) continue;
+      const key = Math.min(a, b) * 65536 + Math.max(a, b), lv = levelCode(r[il]);
+      if (!S.pairs.has(key) || S.pairs.get(key) < lv) S.pairs.set(key, lv);
+      added++;
+    }
+  }
+  if (!added) throw new Error('ما لقيت تداخلات داخل الملفات. تأكد أنها ملفات DDInter الأصلية.');
+  if (S.drugs.length >= 65536) throw new Error('عدد الأدوية كبير جداً.');
+  progress('جاري الحفظ داخل الجهاز…');
+  await persist();
+  return added;
+}
+
+/* ---------- البحث والفحص ---------- */
+function search(q, exclude, limit = 8) {
+  q = q.trim().toLowerCase();
+  if (q.length < 2) return [];
+  const st = [], ct = [];
+  for (let i = 0; i < S.lower.length; i++) {
+    if (exclude.includes(i)) continue;
+    const p = S.lower[i].indexOf(q);
+    if (p === 0) st.push(i); else if (p > 0) ct.push(i);
+    if (st.length >= limit) break;
+  }
+  return st.concat(ct).slice(0, limit);
+}
+function check(ids) {
+  const out = [];
+  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+    const lv = S.pairs.get(Math.min(ids[i], ids[j]) * 65536 + Math.max(ids[i], ids[j]));
+    if (lv !== undefined) out.push({ a: ids[i], b: ids[j], lv });
+  }
+  return out.sort((x, y) => y.lv - x.lv);
+}
+
+/* ---------- الواجهة ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let selected = [], results = null, query = '';
+
+function importPanel(first) {
+  return `<div class="panel">
+    <h3>${first ? 'خطوة واحدة قبل البدء' : 'تحديث قاعدة البيانات'}</h3>
+    <ol>
+      <li>افتح موقع <b dir="ltr">ddinter2.scbdd.com</b> في المتصفح ← صفحة <b dir="ltr">Download</b></li>
+      <li>نزّل ملفات الـCSV (8 ملفات)</li>
+      <li>اضغط الزر وحدد الملفات كلها مرة وحدة</li>
+    </ol>
+    <label class="file">اختيار ملفات DDInter (CSV)<input id="files" type="file" multiple></label>
+    <div class="prog" id="prog"></div>
+  </div>`;
+}
+
+function render() {
+  const app = $('#app');
+  if (!S.drugs.length) { app.innerHTML = importPanel(true); bindImport(); return; }
+
+  const sug = search(query, selected);
+  let h = `<div class="status"><span class="pill"><b>${S.drugs.length.toLocaleString('en')}</b> دواء</span>
+    <span class="pill"><b>${S.pairs.size.toLocaleString('en')}</b> تداخل</span><span class="pill">أوفلاين ✓</span></div>
+  <div class="search">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input id="q" value="${esc(query)}" placeholder="ابحث باسم الدواء العلمي (مثال: warfarin)" autocomplete="off" autocapitalize="none" spellcheck="false">
+  </div>`;
+  if (sug.length) h += `<div class="drop">${sug.map(id => `<button data-add="${id}"><i>＋</i>${esc(S.drugs[id])}</button>`).join('')}</div>`;
+  if (selected.length) h += `<div class="chips">${selected.map(id => `<span class="chip" data-rm="${id}">${esc(S.drugs[id])}<s>✕</s></span>`).join('')}</div>`;
+  h += `<button class="cta" id="go" ${selected.length < 2 ? 'disabled' : ''}>${selected.length < 2 ? 'أضف دوائين على الأقل' : `افحص التداخلات (${selected.length} أدوية)`}</button>`;
+  if (selected.length) h += `<button class="ghost" id="clear">مسح الكل</button>`;
+
+  if (results) {
+    if (!results.length) {
+      h += `<div class="card ok" style="margin-top:20px"><h3>لا يوجد تداخل مسجّل</h3>
+        <p class="note">لم تظهر تداخلات بين هذه الأدوية في القاعدة. هذا لا يعني أن الجمع آمن بالضرورة؛ القاعدة قد لا تغطي كل الحالات (الجرعة، حالة المريض، الأمراض المصاحبة).</p></div>`;
+    } else {
+      h += `<div class="summary">${[3, 2, 1, 0].map(l => { const n = results.filter(r => r.lv === l).length; return `<div><b style="color:${n ? LV[l].c : 'var(--muted)'}">${n}</b><span>${LV[l].ar}</span></div>`; }).join('')}</div>`;
+      h += results.map((r, i) => `<div class="card" style="border-inline-start-color:${LV[r.lv].c};animation-delay:${Math.min(i, 8) * 40}ms">
+        <span class="badge" style="color:${LV[r.lv].c};border-color:${LV[r.lv].c};background:color-mix(in srgb,${LV[r.lv].c} 14%,transparent)">${LV[r.lv].ar} · ${LV[r.lv].en}</span>
+        <div class="pair">${esc(S.drugs[r.a])}<em>+</em>${esc(S.drugs[r.b])}</div>
+        <p class="advice">${LV[r.lv].advice}</p></div>`).join('');
+      h += `<button class="ghost" id="share">مشاركة النتيجة كنص</button>`;
+    }
+  }
+  h += `<details><summary>إدارة البيانات</summary>
+    <div class="small"><label>إضافة/تحديث ملفات<input id="files" type="file" multiple hidden></label><button class="danger" id="wipe">حذف القاعدة</button></div>
+    <div class="prog" id="prog"></div></details>`;
+  app.innerHTML = h;
+
+  const q = $('#q');
+  q.addEventListener('input', e => { query = e.target.value; const pos = e.target.selectionStart; render(); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); });
+  app.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { selected.push(+b.dataset.add); query = ''; results = null; render(); $('#q').focus(); });
+  app.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { selected = selected.filter(x => x !== +b.dataset.rm); results = null; render(); });
+  $('#go').onclick = () => { results = check(selected); if (results.some(r => r.lv === 3) && navigator.vibrate) navigator.vibrate(60); document.activeElement.blur(); render(); };
+  const c = $('#clear'); if (c) c.onclick = () => { selected = []; results = null; query = ''; render(); };
+  const sh = $('#share'); if (sh) sh.onclick = shareResult;
+  $('#wipe').onclick = async () => { if (confirm('حذف قاعدة البيانات من الجهاز؟')) { await idbDel('data'); S.drugs = []; S.lower = []; S.index = new Map(); S.pairs = new Map(); selected = []; results = null; render(); } };
+  bindImport();
+}
+
+function bindImport() {
+  const inp = $('#files'); if (!inp) return;
+  inp.onchange = async () => {
+    const prog = $('#prog'); prog.className = 'prog';
+    try {
+      const n = await importFiles(inp.files, m => prog.textContent = m);
+      prog.textContent = `تم ✓ (${n.toLocaleString('en')} سطر)`;
+      setTimeout(render, 600);
+    } catch (e) { prog.className = 'prog err'; prog.textContent = e.message || String(e); }
+  };
+}
+
+function shareResult() {
+  const t = 'فحص التداخلات الدوائية (حارس الدواء)\n' + results.map(r => `• ${S.drugs[r.a]} + ${S.drugs[r.b]}: ${LV[r.lv].ar} (${LV[r.lv].en})`).join('\n') + '\nالمصدر: DDInter 2.0';
+  if (navigator.share) navigator.share({ text: t }).catch(() => {});
+  else if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => alert('تم النسخ'));
+}
+
+/* ---------- تثبيت + أوفلاين ---------- */
+let deferred;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('#installBtn').style.display = 'block'; });
+$('#installBtn').onclick = async () => { if (deferred) { deferred.prompt(); await deferred.userChoice; deferred = null; $('#installBtn').style.display = 'none'; } };
+window.addEventListener('appinstalled', () => $('#installBtn').style.display = 'none');
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+loadDB().then(render).catch(() => render());
+</script>
+</body>
+</html>
