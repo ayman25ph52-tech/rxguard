@@ -1,4 +1,4 @@
-const CACHE = 'rxguard-v1';
+const CACHE = 'tadakhul-v4';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -8,7 +8,9 @@ self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+  const u = new URL(e.request.url);
+  // طلبات DailyMed/openFDA وغيرها من خارج التطبيق تمرّ مباشرة بدون تخزين
+  if (e.request.method !== 'GET' || u.origin !== self.location.origin) return;
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then(hit => hit || fetch(e.request).then(r => {
       const copy = r.clone();
