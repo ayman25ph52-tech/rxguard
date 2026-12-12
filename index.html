@@ -92,6 +92,9 @@ summary{color:var(--muted);font-size:14px;cursor:pointer;padding:8px 0}
 .small button,.small label{flex:1;text-align:center;background:var(--surface);border:1px solid var(--border);color:var(--text);
   border-radius:12px;padding:11px;font-size:14px;cursor:pointer}
 .small .danger{color:var(--l3)}
+.ex.ar{direction:rtl;text-align:right;font-size:14px;line-height:1.9}
+.orig{margin:0 0 8px}.orig summary{font-size:12px;padding:2px 0;color:var(--dim)}
+.credit{display:inline-block;margin-top:8px;color:var(--muted);font-size:13px}
 footer{margin-top:28px;color:var(--dim);font-size:11.5px;line-height:1.8;text-align:center}
 .install{display:none;margin-bottom:14px;width:100%;background:var(--accent-d);border:1px solid var(--accent);color:var(--text);
   border-radius:14px;padding:12px;font-size:14px;font-weight:700;cursor:pointer}
@@ -111,9 +114,9 @@ footer{margin-top:28px;color:var(--dim);font-size:11.5px;line-height:1.8;text-al
   <div id="app"></div>
 
   <footer>
-    أداة مساعدة للمهنيين الصحيين ولا تغني عن الحكم السريري أو المراجع المعتمدة.<br>
     المصادر: DDInter 2.0 – جامعة وسط الجنوب (الصين) · CC BY-NC-SA 4.0 · للاستخدام غير التجاري<br>
-    ونصوص نشرات الأدوية من DailyMed – المكتبة الوطنية الأمريكية للطب (NLM)
+    ونصوص نشرات الأدوية من DailyMed – المكتبة الوطنية الأمريكية للطب (NLM)<br>
+    <b class="credit">تصميم الصيدلاني ايمن سامي</b>
   </footer>
 </div>
 
@@ -174,7 +177,7 @@ function mergeDM(m) {
     S.drugs.push(n); S.lower.push(n.toLowerCase()); S.index.set(n.toLowerCase(), u);
     return u;
   });
-  S.dm = { sents: m.sents, labels: m.labels, built: m.built || '' };
+  S.dm = { sents: m.sents, labels: m.labels, built: m.built || '', ar: m.ar || {} };
   for (const k in m.ev) {
     const [lo, hi] = k.split(',').map(Number);
     const ulo = uid[lo], uhi = uid[hi];
@@ -304,7 +307,7 @@ function importPanel(first) {
 }
 
 function render() {
-  const app = $('#app');
+  const app = $('#app'); TQ.length = 0;
   if (!S.drugs.length) { app.innerHTML = importPanel(true); bindImport(); return; }
 
   const sug = search(query, selected);
@@ -334,7 +337,8 @@ function render() {
   }
   h += `<details><summary>إدارة البيانات</summary>
     <div class="small"><label>إضافة/تحديث ملفات<input id="files" type="file" multiple hidden></label><button class="danger" id="wipe">حذف القاعدة</button></div>
-    <div class="prog" id="prog"></div></details>`;
+    <div class="prog" id="prog"></div>
+    ${S.dm ? `<div class="small"><button id="dlAr">⬇ تحميل الترجمة العربية لكل النشرات</button></div><div class="prog" id="progAr">تحتاج إنترنت مرة واحدة فقط، وبعدها كل النشرات بالعربي بدون إنترنت.</div>` : ''}</details>`;
   app.innerHTML = h;
 
   const q = $('#q');
@@ -346,6 +350,8 @@ function render() {
   const sh = $('#share'); if (sh) sh.onclick = shareResult;
   app.querySelectorAll('[data-lab]').forEach(b => b.onclick = () => loadLabels(+b.dataset.a, +b.dataset.b));
   app.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => { evOpen[b.dataset.ev] = !evOpen[b.dataset.ev]; render(); });
+  fillTr();
+  const dl = $('#dlAr'); if (dl) dl.onclick = downloadAllAr;
   $('#wipe').onclick = async () => { if (confirm('حذف قاعدة البيانات من الجهاز؟')) { await idbDel('data'); await idbDel('dm'); await loadDB(); selected = []; results = null; render(); } };
   bindImport();
 }
@@ -368,6 +374,122 @@ function shareResult() {
   else if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => alert('تم النسخ'));
 }
 
+/* ---------- ترجمة نصوص النشرات إلى العربية (ترجمة آلية، تحتاج إنترنت أول مرة ثم تُحفظ) ---------- */
+const TQ = [];                 // طابور عناصر الترجمة في الشاشة الحالية
+const trCache = new Map();     // النص الإنجليزي -> الترجمة العربية
+let trLoaded = false, trSaveT = null, trBusy = 0;
+const hasAr = t => /[\u0600-\u06FF]/.test(t);
+async function trLoad() {
+  if (trLoaded) return; trLoaded = true;
+  try { const o = await idbGet('tr'); if (o) Object.keys(o).forEach(k => trCache.set(k, o[k])); } catch (e) {}
+}
+function trSave() {
+  clearTimeout(trSaveT);
+  trSaveT = setTimeout(() => {
+    const o = {}; Array.from(trCache.entries()).slice(-9000).forEach(([k, v]) => o[k] = v);
+    idbSet('tr', o).catch(() => {});
+  }, 1500);
+}
+async function viaGoogle(text) {   // نقطة وصول غير رسمية لـ Google Translate
+  const j = await getJSON('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&q=' + encodeURIComponent(text));
+  return j[0].map(x => x[0]).join('');
+}
+async function viaMyMemory(text) { // بديل: MyMemory (حد 500 حرف للطلب)
+  const parts = [], sents = text.split(/(?<=[.;:])\s+/); let cur = '';
+  sents.forEach(x => { if ((cur + ' ' + x).length > 450 && cur) { parts.push(cur); cur = x; } else cur = cur ? cur + ' ' + x : x; });
+  if (cur) parts.push(cur);
+  const out = [];
+  for (const p of parts) {
+    const j = await getJSON('https://api.mymemory.translated.net/get?langpair=en|ar&q=' + encodeURIComponent(p.slice(0, 480)));
+    if (!j.responseData || !j.responseData.translatedText || (j.responseStatus && +j.responseStatus !== 200)) throw new Error('mm');
+    out.push(j.responseData.translatedText);
+  }
+  return out.join(' ');
+}
+async function toArabic(text) {
+  if (trCache.has(text)) return trCache.get(text);
+  let r = '';
+  try { r = await viaGoogle(text); } catch (e) {}
+  if (!hasAr(r)) { try { r = await viaMyMemory(text); } catch (e) { r = ''; } }
+  if (!hasAr(r)) return null;
+  trCache.set(text, r); trSave();
+  return r;
+}
+// بلوك: ترجمة عربية + النص الإنجليزي الأصلي قابل للفتح
+function trBlock(text, keys, idx) {
+  const t = text.length > 600 ? text.slice(0, 600) + '…' : text;
+  const i = TQ.push({ t, keys }) - 1;
+  const pre = idx !== undefined && S.dm && S.dm.ar && S.dm.ar[idx];   // ترجمة جاهزة داخل الملف (بدون إنترنت)
+  if (pre) trCache.set(t, pre);
+  if (pre) return `<div class="trw"><p class="ex ar">${hilite(pre, keys, true)}</p></div>`;   // ترجمة جاهزة: عربي فقط
+  const cached = trCache.get(t);
+  const body = cached ? hilite(cached, keys, true) : '<span class="spin">جاري الترجمة إلى العربية…</span>';
+  return `<div class="trw"><p class="ex ar" data-ti="${i}">${body}</p>
+    <details class="orig"><summary>عرض النص الإنجليزي الأصلي</summary><p class="ex">${hilite(text, keys)}</p></details></div>`;
+}
+async function fillTr() {
+  await trLoad();
+  const els = Array.from(document.querySelectorAll('[data-ti]'));
+  for (const el of els) {
+    const it = TQ[+el.dataset.ti]; if (!it) continue;
+    if (trCache.has(it.t)) { el.innerHTML = hilite(trCache.get(it.t), it.keys, true); continue; }
+    toArabic(it.t).then(r => {
+      if (!el.isConnected) return;
+      if (r) el.innerHTML = hilite(r, it.keys, true);
+      else { el.innerHTML = '<span class="labnote">تعذّرت الترجمة (يلزم اتصال بالإنترنت). النص الإنجليزي الأصلي أدناه.</span>'; const d = el.parentNode.querySelector('details'); if (d) d.open = true; }
+    });
+  }
+}
+// تحميل ترجمة كل جمل النشرات مرة واحدة (بالإنترنت) ثم تعمل كلها بدون إنترنت
+let dlRun = false, dlStop = false;
+async function downloadAllAr() {
+  if (dlRun) { dlStop = true; return; }
+  if (!S.dm) return;
+  dlRun = true; dlStop = false;
+  const say = m => { const p = $('#progAr'); if (p) p.textContent = m; };
+  const btn = $('#dlAr'); if (btn) btn.textContent = '⏹ إيقاف التحميل';
+  try {
+    await trLoad();
+    const cnt = new Map();
+    for (const v of S.ev.values()) v.rows.slice().sort((x, y) => y[4] - x[4] || y[2] - x[2]).slice(0, 6).forEach(r => cnt.set(r[0], (cnt.get(r[0]) || 0) + 1));
+    const todo = [];
+    Array.from(cnt.keys()).sort((a, b) => cnt.get(b) - cnt.get(a)).forEach(i => {
+      const x = S.dm.sents[i]; if (!x || (S.dm.ar && S.dm.ar[i])) return;
+      const t = x.length > 600 ? x.slice(0, 600) + '…' : x;
+      if (!trCache.has(t)) todo.push(t);
+    });
+    const total = todo.length; let done = 0, fails = 0, pos = 0;
+    if (!total) { say('كل النشرات مترجمة ومحفوظة ✓'); return; }
+    const worker = async () => {
+      while (!dlStop && fails < 8 && pos < total) {
+        const t = todo[pos++];
+        const r = await toArabic(t);
+        if (r) { done++; fails = 0; } else fails++;
+        if ((done + fails) % 10 === 0) say(`جاري الترجمة… ${done.toLocaleString('en')} من ${total.toLocaleString('en')}`);
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    clearTimeout(trSaveT);
+    const o = {}; trCache.forEach((v, k) => o[k] = v); await idbSet('tr', o);
+    say(done >= total ? `تم ✓ تُرجمت ${done.toLocaleString('en')} جملة وصارت تعمل بدون إنترنت`
+      : `توقّف عند ${done.toLocaleString('en')} من ${total.toLocaleString('en')} (${dlStop ? 'أوقفته' : 'تعذّر الاتصال أو حد الخدمة'}). اضغط الزر للمتابعة لاحقًا.`);
+  } finally { dlRun = false; const b = $('#dlAr'); if (b) b.textContent = '⬇ تحميل الترجمة العربية لكل النشرات'; }
+}
+const TR_NOTE = 'الترجمة العربية آلية وقد تحتوي أخطاء؛ النص الإنجليزي الأصلي هو المرجع، وللقرار السريري راجع النشرة الكاملة.';
+// ترجمة وسوم نوع التداخل (دون إنترنت)
+const TAG_P = { increase: 'زيادة', decrease: 'انخفاض', avoid: 'تجنّب', risk: 'خطر' };
+const TAG_T = { qt_prolongation: 'إطالة فترة QT', drug_exposure: 'التعرض للدواء', bleeding_risk: 'خطر النزف', hypoglycemia: 'هبوط سكر الدم',
+  hypertension: 'ارتفاع ضغط الدم', hypotension: 'انخفاض ضغط الدم', seizure_risk: 'خطر التشنجات', serotonin_syndrome: 'متلازمة السيروتونين',
+  tachycardia: 'تسارع القلب', bradycardia: 'بطء القلب', cns_depression: 'تثبيط الجهاز العصبي المركزي', respiratory_depression: 'تثبيط التنفس',
+  hypokalemia: 'نقص البوتاسيوم', hyperkalemia: 'ارتفاع البوتاسيوم', nephrotoxicity: 'سمّية كلوية', gi_bleeding: 'نزف هضمي', arrhythmia_risk: 'خطر اضطراب النظم' };
+function tagAr(l) {
+  l = String(l); const m = l.match(/^(increase|decrease|avoid|risk)_(.+)$/);
+  const p = m ? m[1] : '', t = TAG_T[m ? m[2] : l];
+  if (!t) return esc(l.replace(/_/g, ' '));
+  if (!p || (p === 'risk' && t.startsWith('خطر'))) return t;
+  return TAG_P[p] + ' ' + t;
+}
+
 /* ---------- نص النشرة الرسمية (DailyMed، مع openFDA كبديل) — يحتاج إنترنت ---------- */
 const DM = 'https://dailymed.nlm.nih.gov/dailymed/services/v2/';
 const evOpen = {};            // "a-b" -> هل نصوص النشرات المحفوظة مفتوحة
@@ -383,10 +505,10 @@ function evArea(r) {
   [r.a, r.b].forEach(id => { const n = baseName(S.drugs[id]).toLowerCase(); keys.push(n); const f = n.split(/[\s,\/-]+/)[0]; if (f.length >= 4 && f !== n) keys.push(f); });
   const rows = r.ev.rows.slice().sort((x, y) => y[4] - x[4] || y[2] - x[2]).slice(0, 6);
   return btn + `<div class="labbox">` + rows.map(x => {
-    const tags = x[3].map(l => esc(String(S.dm.labels[l]).replace(/_/g, ' '))).join(' · ');
+    const tags = x[3].map(l => tagAr(S.dm.labels[l])).join(' · ');
     return `<h4>من نشرة ${esc(S.drugs[x[1]])}${x[4] ? ' · يذكر الدواءين ✓' : ''}${x[2] > 1 ? ` · ${x[2]} نشرات` : ''}</h4>
-      <p class="ex">${hilite(S.dm.sents[x[0]], keys)}</p>${tags ? `<p class="labnote" dir="ltr" style="text-align:left;margin:0 0 10px">${tags}</p>` : ''}`;
-  }).join('') + `<p class="labnote">جمل مستخرجة آلياً (معالجة لغة) من قسم التداخلات في نشرات DailyMed الأمريكية، وتُعرض كما هي بالإنجليزية. «${r.ev.n} نشرة» = عدد النشرات التي ورد فيها هذا الزوج. قد تخص الجملة دواءً آخر في المنتج نفسه؛ للقرار السريري راجع النشرة الكاملة.</p></div>`;
+      ${trBlock(S.dm.sents[x[0]], keys, x[0])}${tags ? `<p class="labnote" style="margin:0 0 10px">نوع التداخل: ${tags}</p>` : ''}`;
+  }).join('') + `<p class="labnote">جمل مستخرجة آلياً (معالجة لغة) من قسم التداخلات في نشرات DailyMed الأمريكية، وتُترجم إلى العربية. «${r.ev.n} نشرة» = عدد النشرات التي ورد فيها هذا الزوج. قد تخص الجملة دواءً آخر في المنتج نفسه. ${TR_NOTE}</p></div>`;
 }
 
 const labCache = new Map();   // اسم الدواء -> {src, setid, text} أو null
@@ -451,8 +573,8 @@ function excerpt(text, other) {
   const hits = sents.filter(s => keys.some(k => s.toLowerCase().includes(k))).slice(0, 3);
   return { hits, keys };
 }
-const hilite = (s, keys) => {
-  let h = esc(s.length > 600 ? s.slice(0, 600) + '…' : s);
+const hilite = (s, keys, full) => {
+  let h = esc(!full && s.length > 600 ? s.slice(0, 600) + '…' : s);
   keys.forEach(k => { h = h.replace(new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), m => `<mark>${m}</mark>`); });
   return h;
 };
@@ -461,7 +583,7 @@ function labArea(r) {
   const k = r.a + '-' + r.b, st = labState[k];
   if (!st) return `<button class="lab" data-lab data-a="${r.a}" data-b="${r.b}">📄 نص النشرة الرسمية (DailyMed)</button>`;
   if (st === 'loading') return `<div class="labbox"><span class="spin">جاري جلب النشرة من DailyMed… (يحتاج إنترنت)</span></div>`;
-  return `<div class="labbox">${st.parts.join('')}<p class="labnote">النصوص من نشرات المصنّعين المعتمدة لدى FDA وتُعرض كما هي بالإنجليزية، وقد لا تكون أحدث إصدار. للقرار السريري راجع النشرة الكاملة عبر الرابط.</p></div>`;
+  return `<div class="labbox">${st.parts.join('')}<p class="labnote">النصوص من نشرات المصنّعين المعتمدة لدى FDA وقد لا تكون أحدث إصدار. ${TR_NOTE}</p></div>`;
 }
 
 async function loadLabels(a, b) {
@@ -474,7 +596,7 @@ async function loadLabels(a, b) {
     const link = lab.setid ? dmSet(lab.setid) : dmLink(name);
     let h = `<h4>نشرة ${esc(name)} — قسم التداخلات (${lab.src})<a href="${link}" target="_blank" rel="noopener">النشرة الكاملة ↗</a></h4>`;
     h += hits.length
-      ? hits.map(s => `<p class="ex">${hilite(s.trim() + '.', keys)}</p>`).join('')
+      ? hits.map(s => trBlock(s.trim() + '.', keys)).join('')
       : `<p class="labnote">النشرة لا تذكر «${esc(baseName(other))}» بالاسم (قد تذكره ضمن فئة دوائية). راجع القسم الكامل في الرابط.</p>`;
     return h;
   };
